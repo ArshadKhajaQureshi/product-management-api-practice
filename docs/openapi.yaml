@@ -1,0 +1,639 @@
+openapi: 3.0.3
+info:
+  title: Product Management API
+  version: 1.0.0
+  description: |
+    A RESTful API for managing products in an inventory system.
+
+    ## Overview
+    This API provides CRUD operations for products with validation, standardized
+    response envelopes, and consistent error handling.
+
+    ## Response Format
+    All responses follow a consistent envelope:
+    ```json
+    {
+      "success": true,
+      "data": {},
+      "error": null
+    }
+    ```
+
+    ## Error Handling
+    - **400**: Validation errors (request body invalid)
+    - **404**: Resource not found
+    - **500**: Internal server error
+
+    ## Base URL
+    All endpoints are prefixed with `/api/products`.
+servers:
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://api.example.com
+    description: Production server
+paths:
+  /api/products:
+    get:
+      summary: List all products
+      description: |
+        Retrieve a list of all products in the inventory.
+        Returns an empty array if no products exist.
+      operationId: getProducts
+      tags:
+        - Products
+      responses:
+        '200':
+          description: Successful response with array of products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductsResponse'
+              examples:
+                success:
+                  summary: Multiple products
+                  value:
+                    success: true
+                    data:
+                      - id: "1702456789012"
+                        name: "Wireless Headphones"
+                        sku: "WH-1000XM5"
+                        description: "Premium noise-cancelling headphones"
+                        category: "electronics"
+                        price: 349.99
+                        stock: 50
+                        status: "active"
+                        createdAt: "2024-12-13T10:30:00.000Z"
+                      - id: "1702456789013"
+                        name: "Cotton T-Shirt"
+                        sku: "CTS-001"
+                        description: "100% organic cotton t-shirt"
+                        category: "clothing"
+                        price: 29.99
+                        stock: 100
+                        status: "active"
+                        createdAt: "2024-12-13T11:00:00.000Z"
+                    error: null
+                empty:
+                  summary: No products
+                  value:
+                    success: true
+                    data: []
+                    error: null
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-codeSamples:
+        - lang: cURL
+          source: |
+            curl -X GET "http://localhost:3000/api/products" \
+              -H "Accept: application/json"
+        - lang: JavaScript
+          source: |
+            const response = await fetch('http://localhost:3000/api/products');
+            const data = await response.json();
+            console.log(data);
+    post:
+      summary: Create a new product
+      description: |
+        Create a new product in the inventory.
+
+        **Validation Rules:**
+        - `name`: Required, non-empty string
+        - `sku`: Required, non-empty string (should be unique)
+        - `description`: Optional string
+        - `category`: Required, non-empty string
+        - `price`: Required, positive number (> 0)
+        - `stock`: Required, non-negative integer (>= 0)
+        - `status`: Required, one of: `active`, `inactive`, `archived`
+      operationId: createProduct
+      tags:
+        - Products
+      requestBody:
+        required: true
+        description: Product data to create
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+            examples:
+              minimal:
+                summary: Minimal required fields
+                value:
+                  name: "Wireless Headphones"
+                  sku: "WH-1000XM5"
+                  category: "electronics"
+                  price: 349.99
+                  stock: 50
+                  status: "active"
+              full:
+                summary: All fields including optional description
+                value:
+                  name: "Wireless Headphones"
+                  sku: "WH-1000XM5"
+                  description: "Premium noise-cancelling headphones with 30hr battery"
+                  category: "electronics"
+                  price: 349.99
+                  stock: 50
+                  status: "active"
+      responses:
+        '201':
+          description: Product created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+              example:
+                success: true
+                data:
+                  id: "1702456789012"
+                  name: "Wireless Headphones"
+                  sku: "WH-1000XM5"
+                  description: "Premium noise-cancelling headphones with 30hr battery"
+                  category: "electronics"
+                  price: 349.99
+                  stock: 50
+                  status: "active"
+                  createdAt: "2024-12-13T10:30:00.000Z"
+                error: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-codeSamples:
+        - lang: cURL
+          source: |
+            curl -X POST "http://localhost:3000/api/products" \
+              -H "Content-Type: application/json" \
+              -H "Accept: application/json" \
+              -d '{
+                "name": "Wireless Headphones",
+                "sku": "WH-1000XM5",
+                "description": "Premium noise-cancelling headphones",
+                "category": "electronics",
+                "price": 349.99,
+                "stock": 50,
+                "status": "active"
+              }'
+        - lang: JavaScript
+          source: |
+            const response = await fetch('http://localhost:3000/api/products', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: 'Wireless Headphones',
+                sku: 'WH-1000XM5',
+                category: 'electronics',
+                price: 349.99,
+                stock: 50,
+                status: 'active'
+              })
+            });
+            const data = await response.json();
+            console.log(data);
+  /api/products/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      summary: Get a product by ID
+      description: |
+        Retrieve a single product by its unique identifier.
+      operationId: getProduct
+      tags:
+        - Products
+      responses:
+        '200':
+          description: Product found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+              example:
+                success: true
+                data:
+                  id: "1702456789012"
+                  name: "Wireless Headphones"
+                  sku: "WH-1000XM5"
+                  description: "Premium noise-cancelling headphones"
+                  category: "electronics"
+                  price: 349.99
+                  stock: 50
+                  status: "active"
+                  createdAt: "2024-12-13T10:30:00.000Z"
+                error: null
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-codeSamples:
+        - lang: cURL
+          source: |
+            curl -X GET "http://localhost:3000/api/products/1702456789012" \
+              -H "Accept: application/json"
+        - lang: JavaScript
+          source: |
+            const response = await fetch('http://localhost:3000/api/products/1702456789012');
+            const data = await response.json();
+            console.log(data);
+    put:
+      summary: Update a product by ID
+      description: |
+        Update an existing product by its unique identifier.
+        All fields are required (same as create) - this is a full replacement.
+
+        **Validation Rules:** Same as POST /api/products
+      operationId: updateProduct
+      tags:
+        - Products
+      requestBody:
+        required: true
+        description: Updated product data (full replacement)
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+            example:
+              name: "Wireless Headphones Pro"
+              sku: "WH-1000XM5"
+              description: "Updated: Premium noise-cancelling headphones with 30hr battery"
+              category: "electronics"
+              price: 399.99
+              stock: 45
+              status: "active"
+      responses:
+        '200':
+          description: Product updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+              example:
+                success: true
+                data:
+                  id: "1702456789012"
+                  name: "Wireless Headphones Pro"
+                  sku: "WH-1000XM5"
+                  description: "Updated: Premium noise-cancelling headphones with 30hr battery"
+                  category: "electronics"
+                  price: 399.99
+                  stock: 45
+                  status: "active"
+                  createdAt: "2024-12-13T10:30:00.000Z"
+                error: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-codeSamples:
+        - lang: cURL
+          source: |
+            curl -X PUT "http://localhost:3000/api/products/1702456789012" \
+              -H "Content-Type: application/json" \
+              -H "Accept: application/json" \
+              -d '{
+                "name": "Wireless Headphones Pro",
+                "sku": "WH-1000XM5",
+                "description": "Updated description",
+                "category": "electronics",
+                "price": 399.99,
+                "stock": 45,
+                "status": "active"
+              }'
+        - lang: JavaScript
+          source: |
+            const response = await fetch('http://localhost:3000/api/products/1702456789012', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: 'Wireless Headphones Pro',
+                sku: 'WH-1000XM5',
+                category: 'electronics',
+                price: 399.99,
+                stock: 45,
+                status: 'active'
+              })
+            });
+            const data = await response.json();
+            console.log(data);
+    delete:
+      summary: Delete a product by ID
+      description: |
+        Permanently delete a product from the inventory by its unique identifier.
+      operationId: deleteProduct
+      tags:
+        - Products
+      responses:
+        '200':
+          description: Product deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Product deleted successfully"
+                  error:
+                    type: 'null'
+                example:
+                  success: true
+                  data:
+                    message: "Product deleted successfully"
+                  error: null
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-codeSamples:
+        - lang: cURL
+          source: |
+            curl -X DELETE "http://localhost:3000/api/products/1702456789012" \
+              -H "Accept: application/json"
+        - lang: JavaScript
+          source: |
+            const response = await fetch('http://localhost:3000/api/products/1702456789012', {
+              method: 'DELETE'
+            });
+            const data = await response.json();
+            console.log(data);
+components:
+  schemas:
+    Product:
+      type: object
+      description: Product entity as returned by the API
+      required:
+        - id
+        - name
+        - sku
+        - category
+        - price
+        - stock
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Unique identifier (auto-generated timestamp string)
+          example: "1702456789012"
+          readOnly: true
+        name:
+          type: string
+          description: Product name
+          minLength: 1
+          example: "Wireless Headphones"
+        sku:
+          type: string
+          description: Stock Keeping Unit (should be unique)
+          minLength: 1
+          example: "WH-1000XM5"
+        description:
+          type: string
+          description: Product description (optional, may be omitted if not provided)
+          example: "Premium noise-cancelling headphones"
+        category:
+          type: string
+          description: Product category
+          minLength: 1
+          example: "electronics"
+        price:
+          type: number
+          format: float
+          description: Product price (must be positive)
+          minimum: 0
+          exclusiveMinimum: true
+          example: 349.99
+        stock:
+          type: integer
+          description: Available stock quantity
+          minimum: 0
+          example: 50
+        status:
+          type: string
+          description: Product status
+          enum:
+            - active
+            - inactive
+            - archived
+          example: "active"
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when product was created
+          example: "2024-12-13T10:30:00.000Z"
+          readOnly: true
+    ProductInput:
+      type: object
+      description: Product data for create/update operations
+      required:
+        - name
+        - sku
+        - category
+        - price
+        - stock
+        - status
+      properties:
+        name:
+          type: string
+          description: Product name
+          minLength: 1
+          example: "Wireless Headphones"
+        sku:
+          type: string
+          description: Stock Keeping Unit (should be unique)
+          minLength: 1
+          example: "WH-1000XM5"
+        description:
+          type: string
+          description: Product description (optional)
+          example: "Premium noise-cancelling headphones"
+        category:
+          type: string
+          description: Product category
+          minLength: 1
+          example: "electronics"
+        price:
+          type: number
+          format: float
+          description: Product price (must be positive)
+          minimum: 0
+          exclusiveMinimum: true
+          example: 349.99
+        stock:
+          type: integer
+          description: Available stock quantity
+          minimum: 0
+          example: 50
+        status:
+          type: string
+          description: Product status
+          enum:
+            - active
+            - inactive
+            - archived
+          example: "active"
+    ProductResponse:
+      type: object
+      description: Standard response envelope for single product
+      required:
+        - success
+        - data
+        - error
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Product'
+        error:
+          type: 'null'
+          example: null
+    ProductsResponse:
+      type: object
+      description: Standard response envelope for product list
+      required:
+        - success
+        - data
+        - error
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        error:
+          type: 'null'
+          example: null
+    ErrorResponse:
+      type: object
+      description: Standard error response envelope
+      required:
+        - success
+        - data
+        - error
+      properties:
+        success:
+          type: boolean
+          example: false
+        data:
+          type: 'null'
+          example: null
+        error:
+          type: string
+          description: Human-readable error message
+          example: "Product not found"
+    ValidationErrorResponse:
+      type: object
+      description: Validation error response envelope
+      required:
+        - success
+        - data
+        - error
+      properties:
+        success:
+          type: boolean
+          example: false
+        data:
+          type: 'null'
+          example: null
+        error:
+          type: array
+          description: Array of validation error objects
+          items:
+            type: object
+            required:
+              - type
+              - value
+              - msg
+              - path
+              - location
+            properties:
+              type:
+                type: string
+                description: Type of validation error
+                example: "field"
+              value:
+                type: string
+                description: Invalid value that was provided
+                example: ""
+              msg:
+                type: string
+                description: Human-readable error message
+                example: "Name is required"
+              path:
+                type: string
+                description: Field path that failed validation
+                example: "name"
+              location:
+                type: string
+                description: Location of the field (body, query, params)
+                example: "body"
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            data: null
+            error: "Product not found"
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+          example:
+            success: false
+            data: null
+            error:
+              - type: "field"
+                value: ""
+                msg: "Name is required"
+                path: "name"
+                location: "body"
+              - type: "field"
+                value: -10
+                msg: "Price must be a positive number"
+                path: "price"
+                location: "body"
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            data: null
+            error: "Internal Server Error"
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      description: Unique product identifier (timestamp string)
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9]+$'
+      example: "1702456789012"
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for authentication (not currently enforced)
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: Products
+    description: Product inventory management operations
